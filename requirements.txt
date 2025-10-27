@@ -1,0 +1,3 @@
+maskpass
+tabulate
+psycopg2-binary
