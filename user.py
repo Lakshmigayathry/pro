@@ -18,12 +18,26 @@ def register(db):
 
 def user_login(db):
     print("=== User Login ===")
-    username = input("Username: ").strip()
-    password = maskpass.askpass(prompt="Password: ", mask="*")
-    u = db.users.find_one({"username": username, "password": password, "approved": True})
+    username = input("Username: ").strip().lower()
+    password = maskpass.askpass(prompt="Password: ", mask="*").strip()
+
+    # Try finding by username only first
+    u = db.users.find_one({"username": username})
     if not u:
-        print("Invalid credentials or not approved yet.")
+        print("No such user.")
         return None
+
+    # Compare password
+    if u.get("password") != password:
+        print("Incorrect password.")
+        return None
+
+    # Check approval status
+    if not u.get("approved", False):
+        print("User not yet approved by admin.")
+        return None
+
+    print(f"Welcome {u.get('name')}!")
     return u
 
 def user_menu(db, user):
@@ -54,7 +68,7 @@ def view_attempts(db, user):
     if not attempts:
         print("No attempts yet.")
         return
-    rows = [[str(a.get("_id")), str(a.get("quiz_id")), a.get("score"), a.get("duration_seconds"), a.get("created_at"))] for a in attempts]
+    rows = [[str(a.get("_id")), str(a.get("quiz_id")), a.get("score"), a.get("duration_seconds"), a.get("created_at")] for a in attempts]
     # Fix: previous line accidentally had mismatched parentheses - corrected.
     # However to avoid syntax issues, reconstruct rows properly below
     rows = []
